@@ -28,19 +28,11 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
 
   const fetchuser = useCallback(async () => {
     try {
-      if (user_role === 'user') {
-        const userdata = await GetUserByID(user_id);
-        dispatch(setUserDetails({
-          fullname: userdata?.uname,
-          mobile: userdata?.mobile
-        }))
-      } else {
-        const userdata =  await GetAdminByID(user_id);
-        dispatch(setUserDetails({
-          fullname: userdata?.username,
-          mobile: userdata?.mobile
-        }))
-      }
+      const userdata = await GetAdminByID(user_id);
+      dispatch(setUserDetails({
+        fullname: userdata?.username,
+        mobile: userdata?.mobile
+      }))
     } catch (error) {
       console.error("Failed to fetch user:", error);
     }
@@ -78,14 +70,9 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
     return <Navigate to="/" />;
   }
 
-  if (allowedRoles.length && !allowedRoles.includes(user_role)) {
-    return <Navigate to={(user_role === "Admin" || user_role === "Emp") ? "/sgs" : "/"} replace />;
-  }
-
   return (
     <>
       {children}
-      {user_role === "user" && <BottomNavi />}
       <AlertModal
         show={showAlert.show}
         title={showAlert.title}

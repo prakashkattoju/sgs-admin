@@ -1,8 +1,5 @@
 import { useEffect } from "react";
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import Login from './pages/Login';
-import Home from "./pages/Home";
-import Cart from "./pages/Cart";
 import { setCredentials } from './store/authSlice';
 import { useDispatch } from 'react-redux';
 import { getToken } from './util/Cookies'
@@ -31,7 +28,7 @@ function App() {
 
   return (
     <Routes>
-      <Route path="/" element={isLoggedIn ? <ProtectedRoute allowedRoles={["Admin", "Emp"]}><Temp /></ProtectedRoute> : <LoginAdmin/>}  />
+      <Route path="/" element={isLoggedIn ? <ProtectedRoute allowedRoles={["Admin", "Emp"]}><Temp /></ProtectedRoute> : <LoginAdmin />}  />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
