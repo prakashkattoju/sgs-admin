@@ -2202,6 +2202,17 @@ input:checked+.slider::before {
     color: rgba(248, 215, 218, 1);
 }
 
+.icon-btn-cart.inc {
+    background-color: rgb(236, 215, 247);
+    color: rgb(127, 26, 185);
+}
+
+.icon-btn-cart.inc.active {
+    background-color: rgb(127, 26, 185);
+    border-color: rgb(127, 26, 185);
+    color: rgb(236, 215, 247);
+}
+
 .chip {
     width: 60px;
     display: inline-block;

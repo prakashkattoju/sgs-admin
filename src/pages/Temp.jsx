@@ -54,8 +54,10 @@ export default function Temp() {
 
     const [editStatus, setEditStatus] = useState(0)
     const [filteredData, setFilteredData] = useState([]);
+    const [inactiveData, setInactiveData] = useState([]);
     const [complete, setComplete] = useState(0)
     const [pending, setPending] = useState(0)
+    const [inactive, setInactive] = useState(0)
 
     useEffect(() => {
         const updateHeight = () => {
@@ -114,10 +116,12 @@ export default function Temp() {
         try {
             setLoading(true)
             const res = await GetAllItems(searchData);
+            console.log(res);
             setItems(res.data || []);
             setTotal(res.total);
             setPending(res.pending)
             setComplete(res.complete)
+            setInactive(res.inactive)
         } catch (error) {
             console.error("Failed to fetch orders:", error);
         } finally {
@@ -237,14 +241,18 @@ export default function Temp() {
     }, [itemData, editItem])
 
     useEffect(() => {
-        const result = items.filter(item => item.editstatus == editStatus);
+        const result = items.filter(item => item.editstatus == editStatus && item.status == 1);
         setFilteredData(result);
 
-        const pendingresults = items.filter(item => item.editstatus == 0);
+        const pendingresults = items.filter(item => item.editstatus == 0 && item.status == 1);
         setPending(pendingresults.length)
 
-        const completeresults = items.filter(item => item.editstatus == 1);
+        const completeresults = items.filter(item => item.editstatus == 1 && item.status == 1);
         setComplete(completeresults.length)
+
+        const inactiveresults = items.filter(item => item.status == 0);
+        setInactiveData(inactiveresults);
+        setInactive(inactiveresults.length)
 
     }, [items, editStatus]);
 
@@ -482,7 +490,7 @@ export default function Temp() {
                                     <thead>
                                         <tr>
                                             <th style={{ backgroundColor: '#f2f2f2', color: '#000', textAlign: 'left' }}>
-                                                <div className='d-flex justify-content-between align-items-center gap-1'>
+                                                <div className='d-flex flex-wrap justify-content-between align-items-center gap-1'>
                                                     <Dropdown
                                                         value={page}
                                                         options={pages}
@@ -490,37 +498,68 @@ export default function Temp() {
                                                         optionLabel="name"
                                                         optionValue="value"
                                                         className="form-control small"
-                                                        style={{ width: '35%', margin: 0 }}
+                                                        style={{ width: '100%', margin: 0 }}
                                                     />
-                                                    <button style={{ width: '32%' }} onClick={() => setEditStatus(0)} className={`icon-btn-cart small del ${editStatus === 0 ? 'active' : ''}`}>PEND ({pending})</button>
-                                                    <button style={{ width: '32%' }} onClick={() => setEditStatus(1)} className={`icon-btn-cart small add ${editStatus === 1 ? 'active' : ''}`}>COMP ({complete})</button>
-                                                    <button onClick={handleAddItem} className="icon-btn-cart small add active" type="button"><svg xmlns="http://www.w3.org/2000/svg" height="18px" viewBox="0 -960 960 960" width="18px" fill="currentColor"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z" /></svg></button>
+                                                    <button style={{ width: '28%' }} onClick={() => setEditStatus(0)} className={`icon-btn-cart small del ${editStatus === 0 ? 'active' : ''}`}>PEND ({pending})</button>
+                                                    <button style={{ width: '28%' }} onClick={() => setEditStatus(1)} className={`icon-btn-cart small add ${editStatus === 1 ? 'active' : ''}`}>COMP ({complete})</button>
+                                                    <button style={{ width: '28%' }} onClick={() => setEditStatus(2)} className={`icon-btn-cart small inc ${editStatus === 2 ? 'active' : ''}`}>IACT ({inactive})</button>
+
+                                                    <button style={{ width: '10%' }} onClick={handleAddItem} className="icon-btn-cart small add active" type="button"><svg xmlns="http://www.w3.org/2000/svg" height="18px" viewBox="0 -960 960 960" width="18px" fill="currentColor"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z" /></svg></button>
                                                 </div>
                                             </th>
                                         </tr>
                                     </thead>
-                                    <tbody>
-                                        {loading ? <tr><td>Loading items...</td></tr> : filteredData.length > 0 ? filteredData?.map((item) => {
-                                            return (<tr key={item.item_id} className={item.item_id === itemData?.item_id ? 'active' : ''}>
-                                                <td>
-                                                    <div className='d-flex justify-content-between align-items-center gap-1'>
-                                                        <div>{item.item}<small><br />{item.packing && `${item.packing} — `} {item.price}{item.packing && ` — ${item.unit}`}</small></div>
+                                    {editStatus !== 2
+                                        ? <tbody>
+                                            {loading
+                                                ? <tr><td>Loading items...</td></tr>
+                                                : filteredData.length > 0
+                                                    ? filteredData?.map((item) => {
+                                                        return (<tr key={item.item_id} className={item.item_id === itemData?.item_id ? 'active' : ''}>
+                                                            <td>
+                                                                <div className='d-flex justify-content-between align-items-center gap-1'>
+                                                                    <div>{item.item}<small><br />{item.packing && `${item.packing} — `} {item.price}{item.packing && ` — ${item.unit}`}</small></div>
 
-                                                        <div className={`d-flex align-items-center justify-content-between gap-3`}>
-                                                            {/* Edit Record */}
-                                                            <button onClick={() => handleEditItem(item)} className="icon-btn-cart small add" type="button"><svg xmlns="http://www.w3.org/2000/svg" height="15px" viewBox="0 -960 960 960" width="15px" fill="currentColor"><path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h357l-80 80H200v560h560v-278l80-80v358q0 33-23.5 56.5T760-120H200Zm280-360ZM360-360v-170l367-367q12-12 27-18t30-6q16 0 30.5 6t26.5 18l56 57q11 12 17 26.5t6 29.5q0 15-5.5 29.5T897-728L530-360H360Zm481-424-56-56 56 56ZM440-440h56l232-232-28-28-29-28-231 231v57Zm260-260-29-28 29 28 28 28-28-28Z" /></svg></button>
-                                                            {/* Delate Record */}
-                                                            {<button onClick={() => setItemDeleteConfirm({
-                                                                status: true,
-                                                                item_id: item.item_id,
-                                                                item_name: item.item
-                                                            })} className="icon-btn-cart small del" type="button"><svg xmlns="http://www.w3.org/2000/svg" height="16px" viewBox="0 -960 960 960" width="16px" fill="currentColor"><path d="M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z" /></svg></button>}
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                            </tr>)
-                                        }) : <tr><td>No items found.</td></tr>}
-                                    </tbody>
+                                                                    <div className={`d-flex align-items-center justify-content-between gap-3`}>
+                                                                        {/* Edit Record */}
+                                                                        <button onClick={() => handleEditItem(item)} className="icon-btn-cart small add" type="button"><svg xmlns="http://www.w3.org/2000/svg" height="15px" viewBox="0 -960 960 960" width="15px" fill="currentColor"><path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h357l-80 80H200v560h560v-278l80-80v358q0 33-23.5 56.5T760-120H200Zm280-360ZM360-360v-170l367-367q12-12 27-18t30-6q16 0 30.5 6t26.5 18l56 57q11 12 17 26.5t6 29.5q0 15-5.5 29.5T897-728L530-360H360Zm481-424-56-56 56 56ZM440-440h56l232-232-28-28-29-28-231 231v57Zm260-260-29-28 29 28 28 28-28-28Z" /></svg></button>
+                                                                        {/* Delate Record */}
+                                                                        {<button onClick={() => setItemDeleteConfirm({
+                                                                            status: true,
+                                                                            item_id: item.item_id,
+                                                                            item_name: item.item
+                                                                        })} className="icon-btn-cart small del" type="button"><svg xmlns="http://www.w3.org/2000/svg" height="16px" viewBox="0 -960 960 960" width="16px" fill="currentColor"><path d="M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z" /></svg></button>}
+                                                                    </div>
+                                                                </div>
+                                                            </td>
+                                                        </tr>)
+                                                    })
+                                                    : <tr><td>No items found.</td></tr>}
+                                        </tbody>
+                                        : <tbody>
+                                            {loading
+                                                ? <tr><td>Loading items...</td></tr>
+                                                : inactiveData.length > 0 ? inactiveData?.map((item) => {
+                                                    return (<tr key={item.item_id} className={item.item_id === itemData?.item_id ? 'active' : ''}>
+                                                        <td>
+                                                            <div className='d-flex justify-content-between align-items-center gap-1'>
+                                                                <div>{item.item}<small><br />{item.packing && `${item.packing} — `} {item.price}{item.packing && ` — ${item.unit}`}</small></div>
+
+                                                                <div className={`d-flex align-items-center justify-content-between gap-3`}>
+                                                                    {/* Edit Record */}
+                                                                    <button onClick={() => handleEditItem(item)} className="icon-btn-cart small add" type="button"><svg xmlns="http://www.w3.org/2000/svg" height="15px" viewBox="0 -960 960 960" width="15px" fill="currentColor"><path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h357l-80 80H200v560h560v-278l80-80v358q0 33-23.5 56.5T760-120H200Zm280-360ZM360-360v-170l367-367q12-12 27-18t30-6q16 0 30.5 6t26.5 18l56 57q11 12 17 26.5t6 29.5q0 15-5.5 29.5T897-728L530-360H360Zm481-424-56-56 56 56ZM440-440h56l232-232-28-28-29-28-231 231v57Zm260-260-29-28 29 28 28 28-28-28Z" /></svg></button>
+                                                                    {/* Delate Record */}
+                                                                    {<button onClick={() => setItemDeleteConfirm({
+                                                                        status: true,
+                                                                        item_id: item.item_id,
+                                                                        item_name: item.item
+                                                                    })} className="icon-btn-cart small del" type="button"><svg xmlns="http://www.w3.org/2000/svg" height="16px" viewBox="0 -960 960 960" width="16px" fill="currentColor"><path d="M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z" /></svg></button>}
+                                                                </div>
+                                                            </div>
+                                                        </td>
+                                                    </tr>)
+                                                }) : <tr><td>No inactive items found.</td></tr>}
+                                        </tbody>}
 
                                 </table>
                             </div>
